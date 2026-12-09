@@ -39,9 +39,9 @@ def index():
 
         cache_dir = os.path.join(
             os.path.expanduser('~'), ".cache", "boutiques", "production")
-        with open(os.path.join(cache_dir, "all_descriptors.json"), "r") as f:
+        with open(os.path.join(cache_dir, "all_descriptors.json")) as f:
             all_descriptors = json.load(f)
-        with open(os.path.join(cache_dir, "detailed_all_descriptors.json"), "r") as f:
+        with open(os.path.join(cache_dir, "detailed_all_descriptors.json")) as f:
             detailed_all_descriptors = json.load(f)
         # Same rule as the Tools page: skip deprecated and blocked tools.
         with open(os.path.join(os.getcwd(), "app/static/pipelines/block-list-pipeline.json")) as f:
