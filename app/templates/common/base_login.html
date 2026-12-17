@@ -46,7 +46,7 @@
                           {% if category=='error' or category=='danger' or True %}
                               {% set category='danger' %}
                                 <div class="alert alert-{{category}} " role="alert">
-                                {{ message|safe }}</div>
+                                {{ message }}</div>
                               {% endif %}
                       {% endfor %}
                   {% endif %}

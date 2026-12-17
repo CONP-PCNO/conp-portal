@@ -6,7 +6,7 @@ Module that contains the full blueprint for ORCID OAuth
 from datetime import datetime
 from pprint import pprint
 
-from flask import flash, redirect, session, url_for
+from flask import current_app, flash, redirect, session, url_for
 from flask_dance.consumer import oauth_authorized, oauth_error
 from flask_dance.consumer.storage.sqla import SQLAlchemyStorage
 from flask_login import current_user, login_user
@@ -15,6 +15,8 @@ from sqlalchemy.orm.exc import NoResultFound
 
 from app.models import OAuth, User, db
 from app.oauth.orcid_flask_dance import make_orcid_blueprint
+
+ORCID_ERROR_MESSAGE = "Signing in with ORCID didn't work. Please try again."
 
 orcid_blueprint = make_orcid_blueprint(
     storage=SQLAlchemyStorage(OAuth, db.session, user=current_user)
@@ -164,14 +166,13 @@ def redirect_to_next_url(orcid_blueprint, token):
 @oauth_error.connect_via(orcid_blueprint)
 def orcid_error(orcid_blueprint, **kwargs):
     """
-    Handles passing back ouath errors elegantly
+    Handles errors returned by the ORCID sign-in
     Args:
-      orchid_blueprint: Orcid Blueprint
+      orcid_blueprint: Orcid Blueprint
+      kwargs: the error details. They come from the address of the request,
+        so they go to the log only and are never shown on a page
     Result:
-      Flashes error messages if they exist
+      Flashes a fixed error message
     """
-    msg = f"OAuth error from {orcid_blueprint.name}! "
-    for k, v in kwargs.items():
-        msg += f"{k} = {v!s} "
-    print(f"msg= {msg}")
-    flash(msg, category="error")
+    current_app.logger.warning("OAuth error from %s: %r", orcid_blueprint.name, kwargs)
+    flash(ORCID_ERROR_MESSAGE, category="error")

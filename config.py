@@ -138,5 +138,13 @@ class ProductionConfig(Config):
     """This is for when we are full on production, needs to be elaborated"""
     DEBUG = False
     TESTING = False
+    # Session and "remember me" cookies: sent over HTTPS only, not readable by
+    # scripts, and left out of requests that other sites make
+    SESSION_COOKIE_SECURE = True
+    SESSION_COOKIE_HTTPONLY = True
+    SESSION_COOKIE_SAMESITE = "Lax"
+    REMEMBER_COOKIE_SECURE = True
+    REMEMBER_COOKIE_HTTPONLY = True
+    REMEMBER_COOKIE_SAMESITE = "Lax"
     SQLALCHEMY_DATABASE_URI = (os.environ.get('DATABASE_URL')
                                or "sqlite:///{}".format(os.path.join(basedir, "app.db")))
