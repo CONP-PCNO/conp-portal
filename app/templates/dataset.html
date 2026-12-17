@@ -258,8 +258,19 @@
             'cd conp-dataset/projects',
             'datalad install ' ~ data.name,
             'cd ' ~ data.name,
-            'datalad get .   # all files; or give individual paths',
+            'datalad get -r .   # all files; otherwise, provide individual paths',
           ]) }}
+          {% set linked = acc.linked %}
+          {% if linked and linked.names %}
+          {% set n = linked.names | length %}
+          <p class="dp-linked">{% if linked.own_files %}This dataset includes {{ 'another dataset' if n == 1 else n ~ ' other datasets' }}:
+            {%- else %}The files of this dataset are in {{ 'another dataset' if n == 1 else n ~ ' other datasets' }} linked to it:
+            {%- endif %} {% for name in linked.names %}<code>{{ name }}</code>{{ ', ' if not loop.last }}{% endfor %}.
+            {%- if linked.own_files %} With <code>-r</code>, {{ 'its' if n == 1 else 'their' }} files are downloaded too, which can add a lot to the download; leave out <code>-r</code> to get only this dataset's own files.
+            {%- else %} Without <code>-r</code>, nothing is downloaded.{% if n > 1 %} To get only one of them, name it: <code>datalad get -r {{ linked.names[0] }}</code>.{% endif %}
+            {%- endif %}</p>
+          {% endif %}
+          <p>If some files fail, wait a few minutes and run the last command again: only the missing files are retried.</p>
           <details class="dp-more-info">
             <summary>More about DataLad</summary>
             <p>DataLad requires basic knowledge of the command line. To install it, see the <a target="_blank" rel="noopener noreferrer" href="http://handbook.datalad.org/en/latest/intro/installation.html#install">install section of the DataLad Handbook</a>. For maximum compatibility with <code>conp-dataset</code>, the CONP recommends Python 3.12+, git-annex 10.20241202+ and DataLad 1.1.4+.</p>

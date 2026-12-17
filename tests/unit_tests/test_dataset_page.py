@@ -158,7 +158,7 @@ def test_dataset_page_open_dataset(app):
     assert 'class="dp-open"' in html             # access pill, as on the Data card
     assert html.index('dp-origin') < html.index('dp-open') < html.index('dp-views')
     assert 'dp-views' in html and '1,234' in html
-    assert 'cd demo' in html and 'datalad get .<span class="dp-comment">' in html
+    assert 'cd demo' in html and 'datalad get -r .<span class="dp-comment">' in html
     assert 'Open in' not in html                  # no CBRAIN id: no CBRAIN row
     assert 'Request access' not in html
     assert html.index('aria-controls="metadata"') < html.index('aria-controls="cite"')
@@ -368,7 +368,7 @@ def test_licence_chip_links_to_licence_row(app):
 
 def test_datalad_comment_is_separate_from_the_command(app):
     html = _render(app, _data(), _metadata())
-    assert 'datalad get .<span class="dp-comment">   # all files; or give individual paths</span>' in html
+    assert 'datalad get -r .<span class="dp-comment">   # all files; otherwise, provide individual paths</span>' in html
     assert 'datalad get *' not in html
 
 

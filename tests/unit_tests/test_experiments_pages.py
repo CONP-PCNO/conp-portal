@@ -61,7 +61,7 @@ def test_experiment_page_renders(session, test_client, tmp_path, monkeypatch):
     assert 'Get the task' in html and 'What you need to run the experiment' in html
     assert 'NBS Presentation 17' in html and 'Colour-blindness, Hearing impairment' in html
     assert 'In your browser' in html and '/experiments/download/' in html
-    assert 'datalad install BADE-evidence-integration' in html and 'datalad get .<span class="dp-comment">' in html
+    assert 'datalad install BADE-evidence-integration' in html and 'datalad get -r .<span class="dp-comment">' in html
     assert '/static/img/doi/osf.png' in html                          # DOI with its source icon
     assert '(software).' in html and 'https://doi.org/10.17605/OSF.IO/EKDU5' in html
     assert '<p>Procedure.</p>' in html and '<h1>BADE Evidence Integration</h1>' not in html   # title heading dropped
