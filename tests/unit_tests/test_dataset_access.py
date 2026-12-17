@@ -1,7 +1,7 @@
 """Tests for the access-by-status rule on the dataset page's Get the data tab."""
 from flask import render_template
 
-from app.search.dataset_page import access_context, host_name, repository_has_data
+from app.search.dataset_page import access_context, host_name, linked_datasets, repository_has_data
 from tests.unit_tests.test_dataset_page import _data, _metadata
 
 
@@ -25,6 +25,58 @@ def test_repository_has_data(tmp_path):
     assert repository_has_data(_repo(tmp_path / 'c', dirs=('sub-01/anat',))) is True
     assert repository_has_data(_repo(tmp_path / 'd', gitmodules=True)) is True     # subdatasets
     assert repository_has_data(str(tmp_path / 'missing')) is None
+
+
+def _linking_repo(tmp_path, linked=(), own=False):
+    d = tmp_path / 'repo'
+    d.mkdir(parents=True)
+    (d / 'DATS.json').write_text('{}')
+    (d / 'dataset_description.json').write_text('{}')     # a plain file is not data
+    (d / '.gitmodules').write_text(''.join(
+        '[submodule "{0}"]\n\tpath = {0}\n\turl = https://example.org/{0}\n'.format(p) for p in linked))
+    for p in linked:
+        (d / p).mkdir(parents=True)
+        (d / p / 'f.nii.gz').symlink_to('.git/annex/objects/aa/bb/KEY/KEY')   # an installed one: not its own file
+    if own:
+        (d / 'data').mkdir()
+        (d / 'data' / 'f.nii.gz').symlink_to('../.git/annex/objects/aa/bb/KEY/KEY')
+    return d
+
+
+def test_linked_datasets(tmp_path):
+    assert linked_datasets(None) is None
+    assert linked_datasets(str(tmp_path / 'missing')) is None
+    assert linked_datasets(_repo(tmp_path / 'a', files=('data.csv',))) is None
+    parts = _linking_repo(tmp_path / 'b', linked=('friends', 'anat', 'code/ds_prep'))
+    assert linked_datasets(str(parts)) == {'names': ['anat', 'code/ds_prep', 'friends'], 'own_files': False}
+    both = _linking_repo(tmp_path / 'c', linked=('bigbrain-datalad',), own=True)
+    assert linked_datasets(str(both)) == {'names': ['bigbrain-datalad'], 'own_files': True}
+    with open(str(both / '.gitmodules'), 'a') as f:       # listed but no longer in the dataset
+        f.write('[submodule "old"]\n\tpath = old\n')
+    assert linked_datasets(str(both))['names'] == ['bigbrain-datalad']
+
+
+def _datalad_notes(app, linked):
+    page = {"licences": [], "citation": "C.", "cbrainPipelinesUrl": "/p", "views": 0,
+            "access": {'restricted': False, 'has_data': True, 'linked': linked, 'host': None, 'source_host': None}}
+    with app.test_request_context('/dataset?id=projects/demo'):
+        html = render_template('dataset.html', title='t', data=_data(), metadata=_metadata(), readme='',
+                               page=page, ciBadgeUrl='', user=None)
+    html = html[html.index('id="dataladInstructions"'):html.index('id="about"')]
+    return ' '.join(html.split())
+
+
+def test_note_on_linked_datasets(app):
+    html = _datalad_notes(app, None)
+    assert 'datalad get -r .<' in html and 'dp-linked' not in html
+    assert 'run the last command again' in html
+    html = _datalad_notes(app, {'names': ['bigbrain-datalad'], 'own_files': True})
+    assert 'This dataset includes another dataset: <code>bigbrain-datalad</code>. With <code>-r</code>, its files' in html
+    assert 'leave out <code>-r</code>' in html and 'nothing is downloaded' not in html
+    html = _datalad_notes(app, {'names': ['anat', 'friends'], 'own_files': False})
+    assert 'are in 2 other datasets linked to it: <code>anat</code>, <code>friends</code>. Without' in html
+    assert 'nothing is downloaded. To get only one of them, name it: <code>datalad get -r anat</code>.' in html
+    assert 'leave out' not in html
 
 
 def test_host_name():
@@ -85,7 +137,7 @@ def test_get_tab_public_metadata_only(app):
 
 def test_access_context(tmp_path):
     ctx = access_context('private', 'https://www.braincode.ca/user/register', 'https://www.braincode.ca/', _repo(tmp_path))
-    assert ctx == {'restricted': True, 'has_data': False, 'host': 'Brain-CODE', 'source_host': 'Brain-CODE'}
+    assert ctx == {'restricted': True, 'has_data': False, 'linked': None, 'host': 'Brain-CODE', 'source_host': 'Brain-CODE'}
     # the record decides, not the host: open LORIS data needs no account
     assert access_context('public', None, 'https://phantom.loris.ca', None)['restricted'] is False
     assert access_context('public', None, None, None)['has_data'] is True   # unreadable folder: keep DataLad

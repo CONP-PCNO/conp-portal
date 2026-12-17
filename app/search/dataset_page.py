@@ -928,6 +928,42 @@ def repository_has_data(dataset_dir):
         return None
 
 
+_SUBMODULE_PATH = re.compile(r'^\s*path\s*=\s*(.+?)\s*$', re.M)
+
+
+def linked_datasets(dataset_dir):
+    """The datasets a dataset's repository links to (DataLad subdatasets, read
+    from .gitmodules), and whether the repository also has data files of its
+    own. None when it links to none.
+
+    `datalad get .` skips linked datasets without saying so, so the page names
+    them next to its `datalad get -r .`. Own data files are the annexed ones:
+    links into .git/annex, whether or not their content is on this server."""
+    import os
+    try:
+        with open(os.path.join(dataset_dir or '', '.gitmodules'), encoding='utf-8') as f:
+            paths = _SUBMODULE_PATH.findall(f.read())
+    except (OSError, UnicodeDecodeError):
+        return None
+    names = sorted({p for p in paths if os.path.isdir(os.path.join(dataset_dir, p))}, key=str.lower)
+    if not names:
+        return None
+    skip = {os.path.normpath(os.path.join(dataset_dir, p)) for p in names}
+
+    def has_own_files():
+        for root, dirs, files in os.walk(dataset_dir):
+            dirs[:] = [d for d in dirs if d not in _PLUMBING_DIRS
+                       and os.path.normpath(os.path.join(root, d)) not in skip]
+            # a link whose target is missing is listed with the files
+            for name in files:
+                path = os.path.join(root, name)
+                if os.path.islink(path) and '.git/annex/objects/' in os.readlink(path):
+                    return True
+        return False
+
+    return {'names': names, 'own_files': has_own_files()}
+
+
 _HOSTS = (
     ('cbigr', 'C-BIG'), ('cbig.', 'C-BIG'), ('braincode', 'Brain-CODE'), ('eegnet', 'EEGNet'),
     ('preventad', 'PREVENT-AD'), ('centre-stopad', 'PREVENT-AD'), ('zenodo.org', 'Zenodo'),
@@ -958,12 +994,14 @@ def access_context(authorization, registration_page, landing_page, dataset_dir):
     restricted: the record's authorization says an account is needed (the
     authorization decides, not the host: LORIS also serves open data).
     has_data: the repository holds something DataLad can fetch.
+    linked: the datasets it links to, for the note under the DataLad commands.
     host: the name used in "Request access at …" / "Go to …"."""
     restricted = str(authorization or '').strip().lower() in RESTRICTED
     has_data = repository_has_data(dataset_dir)
     return {
         'restricted': restricted,
         'has_data': True if has_data is None else has_data,
+        'linked': linked_datasets(dataset_dir),
         'host': host_name(registration_page) or host_name(landing_page),
         'source_host': host_name(landing_page),
     }

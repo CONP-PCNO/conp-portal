@@ -213,6 +213,8 @@ a.dp-chip:hover { border-color: #b8c0cc; color: #1d2129; }
 }
 .dp-code code { color: inherit; background: none; padding: 0; font-size: inherit; }
 .dp-comment { color: #9aa3b2; user-select: none; }
+.dp-codebox ~ p { margin-top: 8px; }
+.dp-linked code { overflow-wrap: anywhere; }
 .dp-dl dt, .dp-dl dd { transition: background-color .6s; }
 .dp-dl dt.is-flash, .dp-dl dt.is-flash + dd { background-color: #fff3c4; }
 /* A way to get the data reached from a Data page link (#route-…): a short glow. */
