@@ -37,8 +37,10 @@ MAIL_PASSWORD='your-gmail-app-specific-password'
 OAUTHLIB_INSECURE_TRANSPORT=1
 
 # -------------------------------------------------------------------
-# ORCID SETTINGS
+# USER ACCOUNTS AND ORCID SETTINGS
 # -------------------------------------------------------------------
+# Registration, sign-in, ORCID and profile pages; off unless true
+ACCOUNTS_ENABLED=false
 USE_ORCID_OAUTH_SANDBOX=0
 ORCID_OAUTH_CLIENT_ID=''
 ORCID_OAUTH_CLIENT_SECRET=''

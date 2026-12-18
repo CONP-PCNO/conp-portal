@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fixes Clones/Views object is not subscriptable error in _get_repo_analytics()
 - Deprecates and Removes GITHUB_USER. It is no longer needed.
 - Upgrades PyGithub from 1.59.1 to 2.10.0 for GitHub repository traffic analytics.
+- Switches user accounts off by default (registration, sign-in, ORCID, profiles, the empty admin page): these pages answer 404 unless `ACCOUNTS_ENABLED=true`. The code and the existing accounts are kept.
 
 ## [1.1.1-rc.4]
 

@@ -24,6 +24,16 @@ now provides its default email content; the old Flask-User email templates and
 unused invite/manage-email pages were removed. The confirmation-sent page
 remains application-owned.
 
+## Switching accounts on or off
+
+Accounts are off by default, because no Portal feature needs one at present.
+`/login`, `/register`, `/reset`, `/confirm`, `/logout`, `/change`, `/verify`,
+`/login/orcid`, `/profile/...` and `/admin` then answer 404, and sessions signed in earlier end
+at their next request. The `users`, `roles` and OAuth tables are not touched.
+
+To turn accounts back on, set `ACCOUNTS_ENABLED=true` in `.flaskenv` and restart
+the application workers.
+
 ## Configuration
 
 Set `SECRET_KEY` and `SECURITY_PASSWORD_SALT` in the deployment's secret store.
