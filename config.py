@@ -65,6 +65,11 @@ class Config:
     SECURITY_SEND_CONFIRMATION_TEMPLATE = "security/resend_confirm_email.html"
     SECURITY_CHANGE_PASSWORD_TEMPLATE = "security/change_password.html"
 
+    # User accounts (registration, sign-in, ORCID, profiles). Off unless
+    # ACCOUNTS_ENABLED=true: no Portal feature needs an account at present.
+    # Existing accounts stay in the database either way.
+    ACCOUNTS_ENABLED = os.environ.get("ACCOUNTS_ENABLED", "").strip().lower() in ("1", "true", "yes")
+
     # ORCID PARAMETERS, must come from .flaskenv file!
     ORCID_OAUTH_CLIENT_ID = os.environ.get("ORCID_OAUTH_CLIENT_ID")
     ORCID_OAUTH_CLIENT_SECRET = os.environ.get("ORCID_OAUTH_CLIENT_SECRET")
@@ -128,6 +133,7 @@ class TestingConfig(Config):
     SQLALCHEMY_DATABASE_URI = "sqlite:///{}".format(
         os.path.join(basedir, "test.db"))
     TESTING = True
+    ACCOUNTS_ENABLED = True
     SERVER_NAME = "localhost"
     APPLICATION_ROOT = "/"
     PREFERRED_URL_SCHEME = "http"
