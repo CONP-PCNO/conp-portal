@@ -97,6 +97,7 @@
         {% if c.languages %}<li>{{ chip('language', 'Languages', c.languages | join(', ')) }}</li>{% endif %}
         {% if c.size %}<li>{{ chip('size', 'Size', c.size | replace('.0 ', ' ')) }}</li>{% endif %}
         {% for lic in page.licences %}<li>{{ chip('licence', 'Licence', lic.label, lic.url or '#dp-licence', 'Licence: ' ~ lic.full) }}</li>{% endfor %}
+        {% if page.research %}<li class="dp-chip-used">{{ chip('paper', 'Research use', 'Used in ' ~ page.research.n ~ (' paper' if page.research.n == 1 else ' papers'), '#research', 'Papers that cite this task or name it in their text') }}</li>{% endif %}
       </ul>
     </div>
   </div>
@@ -106,6 +107,7 @@
     <button role="tab" id="tab-about" aria-controls="about" aria-selected="false" tabindex="-1">About</button>
     <button role="tab" id="tab-metadata" aria-controls="metadata" aria-selected="false" tabindex="-1">All metadata</button>
     <button role="tab" id="tab-cite" aria-controls="cite" aria-selected="false" tabindex="-1">Cite</button>
+    {% if page.research %}<button role="tab" id="tab-research" aria-controls="research" aria-selected="false" tabindex="-1">Used in research <span class="dp-tab-count">({{ page.research.n }})</span></button>{% endif %}
   </div>
 
   {# ---------------- Get the task ---------------- #}
@@ -223,5 +225,49 @@
     </div>
     {% endfor %}
   </section>
+  {# ---------------- Used in research ---------------- #}
+  {% if page.research %}{% set r = page.research %}
+  {% macro paper_list(works) -%}
+  <ul class="dp-papers">
+    {% for w in works %}
+    {#- A reference in the Cite tab's (DataCite) style; the DOI shown as a full link. -#}
+    <li><p class="dp-ref">{% if w.authors %}{{ w.authors }} {% endif %}{% if w.year %}({{ w.year }}){% endif %}{% if w.authors or w.year %}: {% endif %}<span class="dp-ref-title">{{ w.title }}</span>{% if w.venue %} <i>{{ w.venue }}</i>.{% endif %}{% if w.link %} <a href="{{ w.link }}" target="_blank" rel="noopener noreferrer">{{ w.link_label }}</a>{% endif %}</p>
+      <p class="dp-ref-meta">{{ w.type | capitalize }}{% if w.team %} · <span class="dp-by-team">by the task's authors</span>{% endif %}{% if w.note %} · {{ w.note }}{% endif %}</p></li>
+    {% endfor %}
+  </ul>
+  {%- endmacro %}
+  <section class="dp-panel" id="research" role="tabpanel" aria-labelledby="tab-research" hidden>
+    <div class="dp-research">
+      <div class="dp-research-main">
+        <p class="dp-research-lead">{% if r.n == 1 %}One paper cites this task or mentions it in its text.{% if r.n_team %} It is by the task's authors.{% endif %}{% else %}{{ r.n }} papers and preprints cite this task or mention it in their text.{% if r.n_team == 1 %} One is by the task's authors.{% elif r.n_team == r.n %} All are by the task's authors.{% elif r.n_team %} {{ r.n_team }} are by the task's authors.{% endif %}{% endif %}</p>
+        {% if r.cites %}
+        <h2 class="dp-h2">Cite the task <span class="dp-muted">· {{ r.cites | length }}</span></h2>
+        {{ paper_list(r.cites) }}
+        {% endif %}
+        {% if r.mentions %}
+        <h2 class="dp-h2">Mention it in the text <span class="dp-muted">· {{ r.mentions | length }}{{ ' more' if r.cites }}</span></h2>
+        {{ paper_list(r.mentions) }}
+        {% endif %}
+        <p class="dp-muted dp-research-note">Found through OpenAlex, Europe PMC and DataCite, which look for this task's DOI{% if page.doi %} (<a href="https://doi.org/{{ page.doi }}" target="_blank" rel="noopener noreferrer">https://doi.org/{{ page.doi }}</a>){% endif %} in reference lists and in the text of open-access papers, and for its title in papers that name the CONP. A paper found by more than one counts once. Papers that use the task without citing or naming it can't be found this way: the <a href="#cite">Cite</a> tab has the reference to use. Updated {{ r.updated }}. <a href="{{ url_for('main.contact_us', topic='other', message='A paper that used the experiment "' ~ c.title ~ '" is missing from its page. Title, DOI or link: ') }}">Tell us about a paper we missed</a></p>
+      </div>
+      <aside class="dp-research-side">
+        {% if page.publications %}
+        <div class="dp-side-box">
+          <p class="dp-side-label">{{ 'Publication listed with the task' if page.publications | length == 1 else 'Publications listed with the task' }}</p>
+          <p class="dp-side-text">Listed in this task's record (see <a href="#about">About</a>), so not counted again here.</p>
+        </div>
+        {% endif %}
+        <div class="dp-side-box">
+          <p class="dp-side-label">Papers using it, per year</p>
+          <div class="dp-years" role="img" aria-label="Papers that cite or mention the task, per year: {{ r.per_year | map('join', ' ') | join(', ') }}">
+            {% for y, n in r.per_year %}
+            <div class="dp-year" data-tip="{{ y }}: {{ n }} paper{{ '' if n == 1 else 's' }}"><span class="dp-year-n">{{ n if n }}</span><span class="dp-year-bar" style="height: {{ (n / r.year_max * 84) | round(0, 'ceil') | int }}px"></span><span class="dp-year-label">’{{ (y | string)[2:] }}</span></div>
+            {% endfor %}
+          </div>
+        </div>
+      </aside>
+    </div>
+  </section>
+  {% endif %}
 </article>
 {% endblock %}

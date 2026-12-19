@@ -135,3 +135,33 @@ def test_experiments_search_box_suggests(session, test_client, tmp_path, monkeyp
     _add(session, tmp_path, monkeypatch)
     html = test_client.get('/experiments/').get_data(as_text=True)
     assert 'data-suggest-terms="lp-terms"' in html and '"BADE Evidence Integration"' in html
+
+
+def test_used_in_research_tab(session, test_client, tmp_path, monkeypatch):
+    import json
+    _add(session, tmp_path, monkeypatch)
+    data = tmp_path / 'data'
+    (data / 'research_use').mkdir(parents=True)
+    (data / 'research_use' / 'latest.json').write_text(json.dumps({
+        'generated': '2026-12-19T00:30:00Z', 'datasets': {},
+        'experiments': {'projects/BADE-evidence-integration': {
+            'title': 'BADE Evidence Integration', 'n_works': 1, 'n_by_team': 1, 'works': [
+                {'title': 'From episodic memory to functioning in schizophrenia', 'year': 2026,
+                 'venue': 'Aperture Neuro', 'type': 'article', 'doi': '10.52294/001c.151763', 'pmid': None,
+                 'pmcid': None, 'openalex': None, 'authors': ['Jana F. Totzek'], 'sources': ['openalex-text'],
+                 'how': 'mentions', 'by_dataset_team': True}]}},
+        'totals': {}, 'conp_mentions': {'distinct': 0}}))
+    app = test_client.application
+    old = app.config['DATA_PATH']
+    app.config['DATA_PATH'] = str(data)
+    try:
+        html = test_client.get('/experiments/view/BADE-evidence-integration').get_data(as_text=True)
+    finally:
+        app.config['DATA_PATH'] = old
+    assert 'Used in research <span class="dp-tab-count">(1)</span>' in html
+    assert 'Used in 1 paper' in html and 'One paper cites this task or mentions it in its text.' in html
+    assert 'It is by the task' in html and 'https://doi.org/10.52294/001c.151763' in html
+    assert 'Publication listed with the task' in html or 'Publications listed with the task' in html
+    # no file, or the experiment not in it: no tab
+    html = test_client.get('/experiments/view/BADE-evidence-integration').get_data(as_text=True)
+    assert 'id="tab-research"' not in html

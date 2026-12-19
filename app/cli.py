@@ -237,8 +237,8 @@ def register(app):
                   help='Collect and print what would change, without writing anything.')
     def update_research_use(dry_run):
         """
-        Papers that cite or name each dataset (OpenAlex, Europe PMC, DataCite),
-        each counted once. Writes DATA_PATH/research_use/latest.json, a dated
+        Papers that cite or name each dataset and each experiment (OpenAlex,
+        Europe PMC, DataCite), each counted once. Writes DATA_PATH/research_use/latest.json, a dated
         snapshot, and an entry in CHANGES.md. Meant to run weekly from cron.
         """
         _update_research_use(app, dry_run)
@@ -1727,6 +1727,12 @@ def _update_research_use(app, dry_run=False):
             inputs.append(ru.dataset_inputs(d.dataset_id, dats.descriptor, dats.evidencePublication))
         except Exception:
             continue   # unreadable record: skipped here as everywhere else
+    from app.experiments.dats import DATSExperiment
+    for e in DBExperiment.query.order_by(DBExperiment.id).all():
+        try:
+            inputs.append(ru.experiment_inputs(e.experiment_id, DATSExperiment(e.fspath).descriptor))
+        except Exception:
+            continue   # unreadable experiment: skipped, as on the Experiments list
     overrides_path = os.path.join(os.getcwd(), 'app/static/datasets/research-use-overrides.json')
     overrides = {}
     if os.path.exists(overrides_path):
