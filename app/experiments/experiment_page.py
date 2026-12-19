@@ -4,7 +4,7 @@ and the Experiment row. No conp-react bundle is used."""
 import os
 import re
 
-from flask import url_for
+from flask import current_app, url_for
 
 from app.dats import DEFAULT_LOGO
 from app.downloads import download_parts
@@ -175,6 +175,17 @@ def filter_cards(cards, query, selected, sort):
     return shown, facets
 
 
+def research_use_view(exp):
+    """The "Used in research" tab (papers from `flask update_research_use`),
+    or None: no paper found, no data file yet, or an unreadable one."""
+    from app.research_use import experiment_view
+    try:
+        return experiment_view(current_app.config.get('DATA_PATH'), exp.experiment_id)
+    except Exception:
+        current_app.logger.exception("Research use of %s can't be shown", exp.experiment_id)
+        return None
+
+
 def experiment_page(exp, readme_html=''):
     """Everything the experiment page template needs."""
     dats = DATSExperiment(exp.fspath)
@@ -230,4 +241,5 @@ def experiment_page(exp, readme_html=''):
         'citation_ris': citation_ris(creators, year, card['title'], version, None, doi=doi, publisher=publisher,
                                      ris_type=RIS_TYPE),
         'citation_key': citation_key(card['slug'], year),
+        'research': research_use_view(exp),
     }

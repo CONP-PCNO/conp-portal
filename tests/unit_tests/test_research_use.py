@@ -177,3 +177,46 @@ def test_a_journal_article_doi_given_as_the_dataset_identifier_is_not_the_datase
     # repository DOIs (Zenodo, OSF, OpenNeuro, ...) are the dataset's without asking DataCite
     osf = ru.dataset_inputs('projects/calgary', DESCRIPTOR)
     assert ru.data_dois(osf, FakeFetch())[0] == ['10.17605/osf.io/axz5r']
+
+
+EXPERIMENT = {
+    'title': 'Calgary Preschool MRI Dataset task',
+    'creators': [{'firstName': 'Catherine', 'lastName': 'Lebel'}],
+    'distributions': [{'access': {'landingPage': 'https://osf.io/axz5r/'}}],
+    'extraProperties': [{'category': 'source', 'values': [{'value': 'osf'}]}],
+}
+
+
+def test_experiments_are_counted_in_their_own_section():
+    exp = ru.experiment_inputs('projects/task', EXPERIMENT)
+    assert exp['kind'] == 'experiment' and exp['dois'] == ['10.17605/osf.io/axz5r']
+    dataset = ru.dataset_inputs('projects/calgary', DESCRIPTOR)
+    assert dataset['kind'] == 'dataset'
+    r = ru.build([dataset, exp], FakeFetch(),
+                 {'add': [{'experiment': 'projects/task', 'doi': '10.1/added', 'note': 'reported'}],
+                  'remove': [{'experiment': 'projects/task', 'doi': '10.1/b'}]})
+    assert set(r['datasets']) == {'projects/calgary'} and set(r['experiments']) == {'projects/task'}
+    task = [w['doi'] for w in r['experiments']['projects/task']['works']]
+    assert '10.1/added' in task and '10.1/b' not in task          # overrides by "experiment"
+    calgary = [w['doi'] for w in r['datasets']['projects/calgary']['works']]
+    assert '10.1/added' not in calgary and '10.1/b' in calgary     # ... and not on the dataset
+    assert r['totals']['datasets_used'] == 1 and r['totals']['papers'] == 2   # datasets only, as before
+    assert r['experiment_totals'] == {'experiments_used': 1, 'papers': 2}
+
+
+def test_experiment_changes_are_recorded(tmp_path):
+    exp = ru.experiment_inputs('projects/task', EXPERIMENT)
+    ru.save(str(tmp_path), ru.build([exp], FakeFetch()))
+    entry = ru.save(str(tmp_path), ru.build([exp], FakeFetch(),
+                                            {'add': [{'experiment': 'projects/task', 'doi': '10.1/added'}]}))
+    assert 'Experiments: papers 2 → 3' in entry
+    assert '**Calgary Preschool MRI Dataset task** (experiment, `projects/task`)' in entry
+    assert '- added: A paper someone reported' in entry
+
+
+def test_older_files_without_experiments_still_compare(tmp_path):
+    old = {'generated': '2026-12-01T00:00:00Z', 'datasets': {}, 'conp_mentions': {'distinct': 0},
+           'totals': {'datasets_used': 0, 'papers': 0}}
+    new = ru.build([ru.experiment_inputs('projects/task', EXPERIMENT)], FakeFetch())
+    entry = ru.changes(old, new)
+    assert 'Experiments: papers 0 → 2' in entry and '(experiment, `projects/task`)' in entry

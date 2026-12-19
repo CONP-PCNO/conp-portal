@@ -1,10 +1,13 @@
-"""Research use of CONP datasets: papers that cite a dataset or name it, from
-several sources, each paper counted once.
+"""Research use of CONP datasets and experiments: papers that cite a dataset
+or an experiment (task) or name it, from several sources, each paper counted once.
 
 Run by `flask update_research_use` (weekly, from cron). It writes, under
 DATA_PATH/research_use/:
 
-  latest.json          what the Portal shows (dataset pages, Data cards, Analytics)
+  latest.json          what the Portal shows (dataset and experiment pages, Data cards,
+                       Analytics). Datasets under "datasets", experiments under
+                       "experiments"; the totals count datasets only, the experiments
+                       have their own "experiment_totals".
   snapshots/DATE.json  a copy of each run, kept, so any two runs can be compared
   CHANGES.md           one entry per run: papers added and removed for each dataset,
                        totals before and after (also shown at /analytics/research-use/changes)
@@ -27,6 +30,8 @@ Curated corrections live in the repository, in
 app/static/datasets/research-use-overrides.json:
   {"add":    [{"dataset": "projects/...", "doi": "10....", "note": "reported by ..."}],
    "remove": [{"dataset": "projects/...", "doi": "10....", "note": "not a use: ..."}]}
+An entry for an experiment names it with "experiment" instead of "dataset"
+(its conp-experiments path, e.g. projects/BADE-evidence-integration).
 They are applied on every run, so a correction is never undone by the next update.
 
 If a source fails on more than a few requests, the run stops without replacing
@@ -106,8 +111,9 @@ def about_conp(t):
 
 # ---------------------------------------------------------------- what to look for
 
-def dataset_inputs(dataset_id, descriptor, evidence_doi=None):
-    """DOIs and names for one dataset, from its DATS descriptor."""
+def dataset_inputs(dataset_id, descriptor, evidence_doi=None, kind='dataset'):
+    """DOIs and names for one dataset (or, with kind='experiment', one
+    experiment), from its DATS descriptor."""
     ids = set()
     ident = (descriptor.get('identifier') or {}).get('identifier')
     if ndoi(ident):
@@ -136,9 +142,16 @@ def dataset_inputs(dataset_id, descriptor, evidence_doi=None):
     for p in descriptor.get('extraProperties', []) or []:
         if p.get('category') == 'CONP_status':
             status = str(((p.get('values') or [{}])[0]).get('value', '')).lower()
-    return {'id': dataset_id, 'title': re.sub(r'\s+', ' ', descriptor.get('title', '')).strip(),
+    return {'id': dataset_id, 'kind': kind, 'title': re.sub(r'\s+', ' ', descriptor.get('title', '')).strip(),
             'dois': sorted(ids), 'publication_dois': sorted(filter(None, pub_dois)),
             'publication_titles': sorted(filter(None, pub_titles)), 'creators': names, 'external': status == 'external'}
+
+
+def experiment_inputs(experiment_id, descriptor):
+    """DOIs and names for one experiment: the same fields as a dataset's. The
+    publications its record lists (the papers that introduced or used the
+    task) are its own and are not counted."""
+    return dataset_inputs(experiment_id, descriptor, kind='experiment')
 
 
 # ---------------------------------------------------------------- fetching
@@ -367,14 +380,16 @@ def work_key(w):
     return w.get('doi') or (('pmid:' + w['pmid']) if w.get('pmid') else None) or w.get('openalex') or ntitle(w.get('title'))
 
 
-def apply_overrides(datasets, overrides, fetch):
+def apply_overrides(datasets, overrides, fetch, name='dataset'):
+    """Curated corrections for one section: entries naming a "dataset", or
+    with name='experiment', entries naming an "experiment"."""
     for r in overrides.get('remove', []):
-        d = datasets.get(r.get('dataset'))
+        d = datasets.get(r.get(name))
         if d:
             gone = ndoi(r.get('doi'))
             d['works'] = [w for w in d['works'] if w.get('doi') != gone]
     for a in overrides.get('add', []):
-        d = datasets.get(a.get('dataset'))
+        d = datasets.get(a.get(name))
         doi = ndoi(a.get('doi'))
         if not d or not doi or any(w.get('doi') == doi for w in d['works']):
             continue
@@ -426,29 +441,45 @@ def _merge_keep_all(finds):
 
 # ---------------------------------------------------------------- one run
 
-def build(inputs, fetch, overrides=None):
-    datasets = {}
-    for inp in inputs:
-        finds, own = find_works(inp, fetch)
-        datasets[inp['id']] = {'title': inp['title'], 'works': merge(finds, inp, own)}
-    apply_overrides(datasets, overrides or {}, fetch)
-    for d in datasets.values():
-        d['n_works'] = len(d['works'])
-        d['n_by_team'] = sum(1 for w in d['works'] if w['by_dataset_team'])
+SECTIONS = (('datasets', 'dataset'), ('experiments', 'experiment'))
+
+
+def _section_totals(section):
     distinct = {}
-    for d in datasets.values():
+    for d in section.values():
         for w in d['works']:
             distinct[work_key(w)] = w
     fams = Counter()
     for w in distinct.values():
         for fam in {s.split('-')[0] for s in w['sources']}:
             fams[fam] += 1
+    return distinct, fams
+
+
+def build(inputs, fetch, overrides=None):
+    sections = {'datasets': {}, 'experiments': {}}
+    for inp in inputs:
+        finds, own = find_works(inp, fetch)
+        key = 'experiments' if inp.get('kind') == 'experiment' else 'datasets'
+        sections[key][inp['id']] = {'title': inp['title'], 'works': merge(finds, inp, own)}
+    overrides = overrides or {}
+    for key, name in SECTIONS:
+        apply_overrides(sections[key], overrides, fetch, name)
+        for d in sections[key].values():
+            d['n_works'] = len(d['works'])
+            d['n_by_team'] = sum(1 for w in d['works'] if w['by_dataset_team'])
+    datasets, experiments = sections['datasets'], sections['experiments']
+    distinct, fams = _section_totals(datasets)
+    exp_distinct, _exp_fams = _section_totals(experiments)
     return {
         'generated': dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
         'datasets': datasets,
+        'experiments': experiments,
         'totals': {'datasets_used': sum(1 for d in datasets.values() if d['n_works']),
                    'papers': len(distinct), 'per_source': dict(fams),
                    'per_year': dict(sorted(Counter(w['year'] for w in distinct.values() if w['year']).items()))},
+        'experiment_totals': {'experiments_used': sum(1 for d in experiments.values() if d['n_works']),
+                              'papers': len(exp_distinct)},
         'conp_mentions': conp_mentions(fetch),
         'requests': dict(fetch.requests), 'failures': dict(fetch.failures),
     }
@@ -467,22 +498,29 @@ def changes(old, new):
     lines.append(f"Papers {ot['papers']} → {nt['papers']} · datasets used {ot['datasets_used']} → {nt['datasets_used']} · "
                  f"outputs naming the CONP {old['conp_mentions']['distinct']} → {new['conp_mentions']['distinct']}")
     lines.append('')
-    any_change = False
-    for ds in sorted(set(old['datasets']) | set(new['datasets'])):
-        ow = {work_key(w): w for w in old['datasets'].get(ds, {}).get('works', [])}
-        nw = {work_key(w): w for w in new['datasets'].get(ds, {}).get('works', [])}
-        added, removed = [nw[k] for k in nw if k not in ow], [ow[k] for k in ow if k not in nw]
-        if not added and not removed:
-            continue
-        any_change = True
-        title = (new['datasets'].get(ds) or old['datasets'].get(ds))['title']
-        lines.append(f'**{title}** (`{ds}`)')
-        for w in added:
-            lines.append(f"- added: {w['title']} ({w['year'] or 'n.d.'}){' · doi:' + w['doi'] if w['doi'] else ''} "
-                         f"· found by {', '.join(w['sources'])}")
-        for w in removed:
-            lines.append(f"- removed: {w['title']} ({w['year'] or 'n.d.'}){' · doi:' + w['doi'] if w['doi'] else ''}")
+    oe, ne = old.get('experiment_totals'), new.get('experiment_totals')
+    if ne:
+        lines.append(f"Experiments: papers {(oe or {}).get('papers', 0)} → {ne['papers']} · "
+                     f"experiments used {(oe or {}).get('experiments_used', 0)} → {ne['experiments_used']}")
         lines.append('')
+    any_change = False
+    for key, name in SECTIONS:
+        o_sec, n_sec = old.get(key) or {}, new.get(key) or {}
+        for ds in sorted(set(o_sec) | set(n_sec)):
+            ow = {work_key(w): w for w in o_sec.get(ds, {}).get('works', [])}
+            nw = {work_key(w): w for w in n_sec.get(ds, {}).get('works', [])}
+            added, removed = [nw[k] for k in nw if k not in ow], [ow[k] for k in ow if k not in nw]
+            if not added and not removed:
+                continue
+            any_change = True
+            title = (n_sec.get(ds) or o_sec.get(ds))['title']
+            lines.append(f'**{title}** ({"experiment, " if name == "experiment" else ""}`{ds}`)')
+            for w in added:
+                lines.append(f"- added: {w['title']} ({w['year'] or 'n.d.'}){' · doi:' + w['doi'] if w['doi'] else ''} "
+                             f"· found by {', '.join(w['sources'])}")
+            for w in removed:
+                lines.append(f"- removed: {w['title']} ({w['year'] or 'n.d.'}){' · doi:' + w['doi'] if w['doi'] else ''}")
+            lines.append('')
     if not any_change:
         lines += ['No papers added or removed.', '']
     return '\n'.join(lines) + '\n'
@@ -606,8 +644,17 @@ def reference(w):
 
 def dataset_view(data_path, dataset_id):
     """The dataset page's "Used in research" tab, or None when no paper was found."""
+    return _view(data_path, 'datasets', dataset_id)
+
+
+def experiment_view(data_path, experiment_id):
+    """The experiment page's "Used in research" tab, or None when no paper was found."""
+    return _view(data_path, 'experiments', experiment_id)
+
+
+def _view(data_path, section, record_id):
     latest = cached_latest(data_path)
-    d = (latest or {}).get('datasets', {}).get(dataset_id)
+    d = ((latest or {}).get(section) or {}).get(record_id)
     if not d or not d.get('works'):
         return None
     works = []
