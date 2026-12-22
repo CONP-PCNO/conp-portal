@@ -565,13 +565,13 @@ requires-dist = [
     { name = "flask-login", specifier = "==0.6.3" },
     { name = "flask-mail", specifier = "==0.10.*" },
     { name = "flask-migrate", specifier = "==4.*" },
-    { name = "flask-security", extras = ["common", "fsqla"], specifier = "==5.9.2" },
+    { name = "flask-security", extras = ["common", "fsqla"], specifier = "==5.9.4" },
     { name = "flask-sqlalchemy", specifier = "==3.*" },
     { name = "flask-wtf", specifier = "==1.3.*" },
     { name = "gitpython", specifier = "==3.2.*" },
     { name = "gunicorn", specifier = ">=26.2.0" },
     { name = "markupsafe", specifier = "==3.*" },
-    { name = "pygithub", specifier = "==2.10.0" },
+    { name = "pygithub", specifier = "==2.11.0" },
     { name = "pymysql", specifier = "==1.2.*" },
     { name = "python-dotenv", specifier = "==1.*" },
     { name = "requests", specifier = "==2.34.2" },
@@ -589,7 +589,7 @@ dev = [
     { name = "deptry", specifier = "==0.25.*" },
     { name = "flake8", specifier = "==7.*" },
     { name = "pipdeptree", specifier = "==4.*" },
-    { name = "prek", specifier = "==0.5.*" },
+    { name = "prek", specifier = ">=0.5,<0.7" },
     { name = "pytest", specifier = "==9.2.0" },
     { name = "pytest-cov", specifier = ">=7.1.0" },
     { name = "ruff", specifier = "==0.17.*" },
@@ -963,7 +963,7 @@ sdist = { url = "https://files.pythonhosted.org/packages/14/c7/2531aca6ab7baa377
 
 [[package]]
 name = "flask-security"
-version = "5.9.2"
+version = "5.9.4"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "email-validator" },
@@ -975,9 +975,9 @@ dependencies = [
     { name = "markupsafe" },
     { name = "wtforms" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/fc/22/28f308c4488b80924c55a39af15f7528d3ef0354c4cd100d2f8b86105c7e/flask_security-5.9.2.tar.gz", hash = "sha256:215b1f978c203c646cfa87667e4a193b63aaf51a18403c49eccc9ff1b1bfad8f", size = 790632, upload-time = "2026-10-21T16:03:39.428Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/58/f9/6754f4ae6b90db5f2d099433669c0358f0b2899328329e5d91f7a4448f7e/flask_security-5.9.4.tar.gz", hash = "sha256:0578cdf7cb0512c0af81e58f58bcc61ed9c555d27f46d772897554412f19e602", size = 803725, upload-time = "2026-12-04T20:09:29.908Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/38/07/434026f2ab22328cd593818df534bc1d87c4baa949d26e48d17f4cebb342/flask_security-5.9.2-py3-none-any.whl", hash = "sha256:d46dfcc3ae89caab159a2685cb4ec8d9625c98cf36a110d3d3548b6211c2dfdf", size = 515192, upload-time = "2026-10-21T16:03:37.771Z" },
+    { url = "https://files.pythonhosted.org/packages/c2/2c/903e2ab91ce690d9127ab4793d92e34d97bf7668eb425ea7780bae3cd19a/flask_security-5.9.4-py3-none-any.whl", hash = "sha256:e39d23749e34379a94ca6f5c32d1c435eb189e679c99d9961d183e08b5594ce4", size = 516365, upload-time = "2026-12-04T20:09:27.775Z" },
 ]
 
 [package.optional-dependencies]
@@ -1726,18 +1726,18 @@ wheels = [
 
 [[package]]
 name = "pygithub"
-version = "2.10.0"
+version = "2.11.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "pyjwt", extra = ["crypto"] },
     { name = "pynacl" },
     { name = "requests" },
-    { name = "typing-extensions" },
+    { name = "typing-extensions", marker = "python_full_version < '3.13'" },
     { name = "urllib3" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/e1/9b/195603d5371861005a3467c5e4afd02fd0698795a2aa36dc41498b9d879d/pygithub-2.10.0.tar.gz", hash = "sha256:90ff24ef1cd1bd57124c2a3869cafee9d7b066909129ecdaba2c2d1903bc118d", size = 2750952, upload-time = "2026-08-20T10:05:08.327Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/0c/05/8a1fdca6d82153ef578f615248d31fb0d723af9a1a35c0ec9c5a93e26a8d/pygithub-2.11.0.tar.gz", hash = "sha256:84b8c0d7adcf3097d314f6bd1859621c24f1950199574840705fdb957ad9ca10", size = 2819428, upload-time = "2026-12-04T17:51:27.448Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/91/71/f314841697a1d52af3e1ea7c5e1c3f09685b64ae4c58ff16b605a866255d/pygithub-2.10.0-py3-none-any.whl", hash = "sha256:192ada2a76e4afc7d6b37e500c9bfeba1731e6506697445a5ba1c4af8bf0b924", size = 455554, upload-time = "2026-08-20T10:05:06.991Z" },
+    { url = "https://files.pythonhosted.org/packages/ee/ce/6b9b9ccd7ddb0a8c541118296a8a433ac7a400ddbfaebbf6cbc89704e301/pygithub-2.11.0-py3-none-any.whl", hash = "sha256:0e6889aacd0eafc1dae4bf704bd6fa00710ff3070bf554ba69b6c4ff2c964a89", size = 473463, upload-time = "2026-12-04T17:51:25.702Z" },
 ]
 
 [[package]]
@@ -2115,11 +2115,11 @@ wheels = [
 
 [[package]]
 name = "semver"
-version = "3.2.0"
+version = "3.2.2"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/00/72/8b815ec1af19017aa9eacebb242715017d9950490a43319087af7758b19d/semver-3.2.0.tar.gz", hash = "sha256:adf2c822d2d8908a1dce0121da7da6511851fbd33080e61da8d2ba1e0677e8f3", size = 294641, upload-time = "2026-11-26T14:57:42.028Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/bd/06/bef2db55012e56fc92c0fa9dd29feb5f2af4936a0e171c54d30949ff47ce/semver-3.2.2.tar.gz", hash = "sha256:ac792a1e542488942e6f13c86a5357c32aa2563a7c5f40b05fd5ff6ef6049dc1", size = 294429, upload-time = "2026-12-16T14:05:55.538Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/04/6b/3d136df12e661b573a66aa322b85361c13ddd6e37351dea4676612bb2a4e/semver-3.2.0-py3-none-any.whl", hash = "sha256:7a90434311f2d9914b1902490439d2c37b9477cd27958ff5f67021afa3e5db0b", size = 19834, upload-time = "2026-11-26T14:57:40.743Z" },
+    { url = "https://files.pythonhosted.org/packages/6c/35/c8d60280dd7da801808b151cb31ed01a5058f835582ea097dedc51ef92c2/semver-3.2.2-py3-none-any.whl", hash = "sha256:7ae23e812c4c274ddc842d5a4283b24d0da11418c2957ffb0c29220c4c36012c", size = 20355, upload-time = "2026-12-16T14:05:54.107Z" },
 ]
 
 [[package]]
